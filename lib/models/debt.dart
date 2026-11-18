@@ -3,11 +3,14 @@ import 'package:uuid/uuid.dart';
 enum DebtType { lent, borrowed }
 
 enum DebtStatus {
+  // ignore: constant_identifier_names
   pending_invite,   // Email sent to non-user
+  // ignore: constant_identifier_names
   pending_approval, // Notification sent to existing user
   active,           // P2P confirmed
   rejected,         // Peer declined
   manual,           // Either created as manual, or converted from pending
+  // ignore: constant_identifier_names
   settlement_requested, // Borrower has requested a payment/settlement
   settled           // Paid off
 }

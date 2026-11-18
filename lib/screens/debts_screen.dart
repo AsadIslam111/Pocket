@@ -162,7 +162,14 @@ class _DebtsScreenState extends State<DebtsScreen> {
               // Debts List
               Expanded(
                 child: displayDebts.isEmpty
-                    ? Center(child: Text('No ${(_filter == 'All' ? '' : _filter.toLowerCase() + ' ')}debts found', style: const TextStyle(color: Colors.grey)))
+                    ? (_filter == 'All'
+                        ? _buildEmptyState(context)
+                        : Center(
+                            child: Text(
+                              'No ${_filter.toLowerCase()} debts found',
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                          ))
                     : ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                         itemCount: displayDebts.length,
@@ -271,19 +278,19 @@ class _DebtsScreenState extends State<DebtsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.handshake_outlined, size: 80, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3)),
+          Icon(Icons.handshake_outlined, size: 80, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
           Text(
             'No debts tracked',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
             ),
           ),
           const SizedBox(height: 8),
           Text(
             'Keep track of who owes you, and who you owe.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
             ),
             textAlign: TextAlign.center,
           ),
@@ -323,7 +330,7 @@ class _DebtsScreenState extends State<DebtsScreen> {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: amountColor.withOpacity(0.1),
+                  backgroundColor: amountColor.withValues(alpha: 0.1),
                   child: Icon(amILender ? Icons.arrow_outward : Icons.call_received, color: amountColor),
                 ),
                 const SizedBox(width: 12),

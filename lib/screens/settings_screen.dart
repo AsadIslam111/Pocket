@@ -80,14 +80,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Text(
                         authProvider.userEmail ?? 'user@example.com',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                         ),
                       ),
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.green.withOpacity(0.1),
+                          color: Colors.green.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -105,8 +105,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 Icon(
-                  Icons.edit,
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                  Icons.person_pin,
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                 ),
               ],
             ),
@@ -142,7 +142,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     subtitle: Text(
                       themeProvider.isDarkMode ? 'Enabled' : 'Disabled',
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                        color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                       ),
                     ),
                     trailing: Switch(
@@ -163,9 +163,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 title: const Text('App Lock'),
                 subtitle: Text(
-                  _appLockEnabled ? 'Enabled' : 'Disabled',
+                  _appLockEnabled ? 'Enabled' : 'Disabled (PIN/Biometrics in preview)',
                   style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                    color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
                 ),
                 trailing: Switch(
@@ -235,14 +235,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: const Text('About Pocket App'),
             subtitle: const Text('Version, Terms, Privacy, Support'),
             childrenPadding: const EdgeInsets.only(bottom: 8.0),
-            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withOpacity(0.3),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
             collapsedBackgroundColor: Colors.transparent,
             children: [
               const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.system_update_alt),
-                title: const Text('App Version'),
-                subtitle: const Text('1.0.0'),
+              const ListTile(
+                leading: Icon(Icons.system_update_alt),
+                title: Text('App Version'),
+                subtitle: Text('2.0.0'),
               ),
               const Divider(height: 1),
               ListTile(
@@ -283,7 +283,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Notifications'),
-        content: const Text('Notification settings will be implemented in the next version.'),
+        content: const Text(
+          'Push notifications for budget limits and P2P debt invitations are managed automatically via OneSignal.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -299,7 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Currency'),
-        content: const Text('Currency selection will be implemented in the next version.'),
+        content: const Text('Current currency is set to Bangladeshi Taka (৳ BDT). Multi-currency conversion will be supported in upcoming releases.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -315,11 +317,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Terms of Service'),
-        content: const Text('Terms of service will be available in the next version.'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'Pocket is provided as a personal finance management companion. '
+            'By using Pocket, you agree to record and manage personal budgets and debt records responsibly. '
+            'Pocket never sells or shares your personal financial ledger with any third-party advertising networks.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -331,11 +339,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Privacy Policy'),
-        content: const Text('Privacy policy will be available in the next version.'),
+        content: const SingleChildScrollView(
+          child: Text(
+            'Pocket protects your data with end-to-end TLS encryption and Firestore security rules. '
+            'All records are strictly linked to your authenticated account. '
+            'You have full ownership of your data and can purge all records anytime by selecting "Delete Account" below.',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: const Text('Close'),
           ),
         ],
       ),
@@ -347,7 +361,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Help & Support'),
-        content: const Text('Help and support will be available in the next version.'),
+        content: const Text(
+          'Have questions, feedback, or need support with Pocket?\n\n'
+          'Contact the developer directly at:\n'
+          'asadulshakib10@gmail.com',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -367,7 +385,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         label: const Text('Logout'),
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          side: BorderSide(color: Theme.of(context).colorScheme.error.withOpacity(0.5)),
+          side: BorderSide(color: Theme.of(context).colorScheme.error.withValues(alpha: 0.5)),
           foregroundColor: Theme.of(context).colorScheme.error,
         ),
       ),

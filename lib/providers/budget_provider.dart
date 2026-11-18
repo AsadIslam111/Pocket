@@ -145,12 +145,23 @@ class BudgetProvider extends ChangeNotifier {
 
   // ─── Aggregations ──────────────────────────────────────────────────
 
+  double getSpentForCategory(String category, List<dynamic> transactions) {
+    final now = DateTime.now();
+    return transactions
+        .where((t) =>
+            t.type.toString().contains('expense') &&
+            t.category.toString().toLowerCase() == category.toLowerCase() &&
+            t.date.year == now.year &&
+            t.date.month == now.month)
+        .fold(0.0, (total, t) => total + (t.amount as num).toDouble());
+  }
+
   double getTotalBudgetLimit() {
-    return _budgets.fold(0.0, (sum, budget) => sum + budget.limit);
+    return _budgets.fold(0.0, (total, budget) => total + budget.limit);
   }
 
   double getTotalBudgetSpent() {
-    return _budgets.fold(0.0, (sum, budget) => sum + budget.spent);
+    return _budgets.fold(0.0, (total, budget) => total + budget.spent);
   }
 
   double getTotalBudgetRemaining() {

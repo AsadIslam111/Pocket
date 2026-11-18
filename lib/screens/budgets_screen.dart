@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:pocket_app/providers/budget_provider.dart';
+import 'package:pocket_app/providers/transaction_provider.dart';
 import 'package:pocket_app/models/budget.dart';
 import 'package:intl/intl.dart';
 
@@ -37,7 +38,7 @@ class _BudgetsTab extends StatelessWidget {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Add Budget'),
         content: Form(
           key: formKey,
@@ -45,7 +46,7 @@ class _BudgetsTab extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: selectedCategory,
+                initialValue: selectedCategory,
                 decoration: const InputDecoration(labelText: 'Category'),
                 items: ['Food', 'Transportation', 'Entertainment', 'Shopping', 'Utilities']
                     .map((category) => DropdownMenuItem(value: category, child: Text(category)))
@@ -82,7 +83,7 @@ class _BudgetsTab extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Cancel'),
           ),
           ElevatedButton(
@@ -95,7 +96,7 @@ class _BudgetsTab extends StatelessWidget {
                   icon: _getCategoryIcon(selectedCategory).codePoint.toString(),
                 );
                 budgetProvider.addBudget(budget);
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Budget added successfully')),
                 );
@@ -105,7 +106,9 @@ class _BudgetsTab extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ).then((_) {
+      limitController.dispose();
+    });
   }
 
   static IconData _getCategoryIcon(String category) {
@@ -130,17 +133,22 @@ class _BudgetsTab extends StatelessWidget {
     }
   }
 
-
   @override
   Widget build(BuildContext context) {
-    return Consumer<BudgetProvider>(
-      builder: (context, budgetProvider, child) {
+    return Consumer2<BudgetProvider, TransactionProvider>(
+      builder: (context, budgetProvider, transactionProvider, child) {
         final budgets = budgetProvider.budgets;
-        final totalLimit = budgetProvider.getTotalBudgetLimit();
-        final totalSpent = budgetProvider.getTotalBudgetSpent();
-        final totalRemaining = budgetProvider.getTotalBudgetRemaining();
+        final transactions = transactionProvider.transactions;
 
-         return Column(
+        // Dynamically compute budget spending from actual transactions
+        final totalLimit = budgetProvider.getTotalBudgetLimit();
+        final totalSpent = budgets.fold<double>(
+          0.0,
+          (total, b) => total + budgetProvider.getSpentForCategory(b.category, transactions),
+        );
+        final totalRemaining = totalLimit - totalSpent;
+
+        return Column(
           children: [
             // Summary Cards
             Container(
@@ -191,14 +199,16 @@ class _BudgetsTab extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 16.0),
                       itemCount: budgets.length,
                       itemBuilder: (context, index) {
-                        final budget = budgets[index];
+                        final rawBudget = budgets[index];
+                        final spent = budgetProvider.getSpentForCategory(rawBudget.category, transactions);
+                        final budget = rawBudget.copyWith(spent: spent);
                         return _buildBudgetCard(context, budget, budgetProvider);
                       },
                     ),
             ),
           ],
         );
-      }
+      },
     );
   }
 
@@ -241,7 +251,7 @@ class _BudgetsTab extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: _getCategoryColor(budget.category).withOpacity(0.1),
+                  backgroundColor: _getCategoryColor(budget.category).withValues(alpha: 0.1),
                   child: Icon(_getCategoryIcon(budget.category), color: _getCategoryColor(budget.category)),
                 ),
                 const SizedBox(width: 12),
@@ -250,7 +260,7 @@ class _BudgetsTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(budget.category, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      Text('${NumberFormat.currency(symbol: '৳').format(budget.spent)} / ${NumberFormat.currency(symbol: '৳').format(budget.limit)}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6))),
+                      Text('${NumberFormat.currency(symbol: '৳').format(budget.spent)} / ${NumberFormat.currency(symbol: '৳').format(budget.limit)}', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6))),
                     ],
                   ),
                 ),
@@ -273,7 +283,7 @@ class _BudgetsTab extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: LinearProgressIndicator(value: progressValue, backgroundColor: progressColor.withOpacity(0.2), valueColor: AlwaysStoppedAnimation<Color>(progressColor), minHeight: 8),
+                  child: LinearProgressIndicator(value: progressValue, backgroundColor: progressColor.withValues(alpha: 0.2), valueColor: AlwaysStoppedAnimation<Color>(progressColor), minHeight: 8),
                 ),
                 const SizedBox(width: 12),
                 Text('${budget.progressPercentage.toStringAsFixed(1)}%', style: TextStyle(fontWeight: FontWeight.bold, color: progressColor)),
@@ -283,7 +293,7 @@ class _BudgetsTab extends StatelessWidget {
               const SizedBox(height: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
                 child: Text('Over budget by ${NumberFormat.currency(symbol: '৳').format(budget.spent - budget.limit)}', style: const TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.bold)),
               ),
             ],
@@ -298,11 +308,11 @@ class _BudgetsTab extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.account_balance_wallet, size: 80, color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3)),
+          Icon(Icons.account_balance_wallet, size: 80, color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3)),
           const SizedBox(height: 16),
-          Text('No budgets yet', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5))),
+          Text('No budgets yet', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5))),
           const SizedBox(height: 8),
-          Text('Create your first budget to start tracking your spending', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.4)), textAlign: TextAlign.center),
+          Text('Create your first budget to start tracking your spending', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4)), textAlign: TextAlign.center),
         ],
       ),
     );
@@ -314,7 +324,7 @@ class _BudgetsTab extends StatelessWidget {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: Text('Edit ${budget.category} Budget'),
         content: Form(
           key: formKey,
@@ -331,14 +341,14 @@ class _BudgetsTab extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
           ElevatedButton(
             onPressed: () {
               if (formKey.currentState!.validate()) {
                 final budgetProvider = Provider.of<BudgetProvider>(context, listen: false);
                 final updatedBudget = budget.copyWith(limit: double.parse(limitController.text));
                 budgetProvider.updateBudget(updatedBudget);
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Budget updated successfully')));
               }
             },
@@ -346,21 +356,23 @@ class _BudgetsTab extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ).then((_) {
+      limitController.dispose();
+    });
   }
 
   void _showDeleteBudgetDialog(BuildContext context, Budget budget, BudgetProvider budgetProvider) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Delete Budget'),
         content: Text('Are you sure you want to delete the ${budget.category} budget?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
               budgetProvider.deleteBudget(budget.id);
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Budget deleted successfully')));
             },
             style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error, foregroundColor: Theme.of(context).colorScheme.onError),

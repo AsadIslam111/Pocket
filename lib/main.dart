@@ -193,13 +193,13 @@ class PocketApp extends StatelessWidget {
 
       // Divider
       dividerTheme: DividerThemeData(
-        color: colorScheme.outlineVariant.withOpacity(0.5),
+        color: colorScheme.outlineVariant.withValues(alpha: 0.5),
         thickness: 1,
       ),
 
       // Smooth Scrolling
       scrollbarTheme: ScrollbarThemeData(
-        thumbColor: WidgetStateProperty.all(colorScheme.primary.withOpacity(0.5)),
+        thumbColor: WidgetStateProperty.all(colorScheme.primary.withValues(alpha: 0.5)),
         radius: const Radius.circular(10),
         thickness: WidgetStateProperty.all(6),
         interactive: true,

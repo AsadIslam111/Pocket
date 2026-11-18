@@ -15,7 +15,7 @@ class ReportsScreen extends StatefulWidget {
 class _ReportsScreenState extends State<ReportsScreen>
     with SingleTickerProviderStateMixin {
   String _selectedTimeRange = 'Monthly';
-  final List<String> _timeRanges = ['Weekly', 'Monthly', 'Yearly'];
+  final List<String> _timeRanges = ['Weekly', 'Monthly', 'Yearly', 'All Time'];
 
   late AnimationController _animController;
   late Animation<double> _animation;
@@ -38,6 +38,22 @@ class _ReportsScreenState extends State<ReportsScreen>
   void dispose() {
     _animController.dispose();
     super.dispose();
+  }
+
+  List<Transaction> _filterTransactionsByPeriod(List<Transaction> transactions) {
+    final now = DateTime.now();
+    switch (_selectedTimeRange) {
+      case 'Weekly':
+        final startOfWeek = now.subtract(const Duration(days: 7));
+        return transactions.where((t) => t.date.isAfter(startOfWeek)).toList();
+      case 'Monthly':
+        return transactions.where((t) => t.date.year == now.year && t.date.month == now.month).toList();
+      case 'Yearly':
+        return transactions.where((t) => t.date.year == now.year).toList();
+      case 'All Time':
+      default:
+        return transactions;
+    }
   }
 
   @override
@@ -79,10 +95,21 @@ class _ReportsScreenState extends State<ReportsScreen>
       ),
       body: Consumer<TransactionProvider>(
         builder: (context, transactionProvider, child) {
-          final transactions = transactionProvider.transactions;
+          final allTransactions = transactionProvider.transactions;
 
-          if (transactions.isEmpty) {
+          if (allTransactions.isEmpty) {
             return _buildEmptyState(context);
+          }
+
+          final filteredTransactions = _filterTransactionsByPeriod(allTransactions);
+
+          if (filteredTransactions.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: _buildNoDataCard(context, 'No transactions found for the $_selectedTimeRange period.'),
+              ),
+            );
           }
 
           return SingleChildScrollView(
@@ -91,11 +118,11 @@ class _ReportsScreenState extends State<ReportsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Summary first
-                _buildSummarySection(context, transactionProvider),
+                _buildSummarySection(context, filteredTransactions),
                 const SizedBox(height: 24),
 
                 // Pie chart with animation
-                _buildPieChartSection(context, transactions),
+                _buildPieChartSection(context, filteredTransactions),
               ],
             ),
           );
@@ -106,11 +133,14 @@ class _ReportsScreenState extends State<ReportsScreen>
 
   // ─── Summary Section ───────────────────────────────────────────────
 
-  Widget _buildSummarySection(
-      BuildContext context, TransactionProvider transactionProvider) {
-    final totalIncome = transactionProvider.getTotalIncome();
-    final totalExpenses = transactionProvider.getTotalExpenses();
-    final totalBalance = transactionProvider.getTotalBalance();
+  Widget _buildSummarySection(BuildContext context, List<Transaction> transactions) {
+    final totalIncome = transactions
+        .where((t) => t.type == TransactionType.income)
+        .fold<double>(0.0, (total, t) => total + t.amount);
+    final totalExpenses = transactions
+        .where((t) => t.type == TransactionType.expense)
+        .fold<double>(0.0, (total, t) => total + t.amount);
+    final totalBalance = totalIncome - totalExpenses;
 
     return Card(
       child: Padding(
@@ -118,11 +148,31 @@ class _ReportsScreenState extends State<ReportsScreen>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Summary',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Summary',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                  child: Text(
+                    _selectedTimeRange,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             IntrinsicHeight(
@@ -157,13 +207,13 @@ class _ReportsScreenState extends State<ReportsScreen>
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: totalBalance >= 0
-                    ? Colors.green.withOpacity(0.1)
-                    : Colors.red.withOpacity(0.1),
+                    ? Colors.green.withValues(alpha: 0.1)
+                    : Colors.red.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: totalBalance >= 0
-                      ? Colors.green.withOpacity(0.3)
-                      : Colors.red.withOpacity(0.3),
+                      ? Colors.green.withValues(alpha: 0.3)
+                      : Colors.red.withValues(alpha: 0.3),
                 ),
               ),
               child: Column(
@@ -205,22 +255,23 @@ class _ReportsScreenState extends State<ReportsScreen>
     Color color,
   ) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.3)),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(icon, color: color, size: 22),
           const SizedBox(height: 6),
           Text(
             title,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color:
-                      Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.7),
                 ),
             textAlign: TextAlign.center,
             maxLines: 1,
@@ -246,12 +297,12 @@ class _ReportsScreenState extends State<ReportsScreen>
 
   // ─── Animated Pie Chart Section ────────────────────────────────────
 
-  Widget _buildPieChartSection(BuildContext context, List transactions) {
+  Widget _buildPieChartSection(BuildContext context, List<Transaction> transactions) {
     final expenseTransactions =
         transactions.where((t) => t.type == TransactionType.expense).toList();
 
     if (expenseTransactions.isEmpty) {
-      return _buildNoDataCard(context, 'No expense data available');
+      return _buildNoDataCard(context, 'No expenses recorded for $_selectedTimeRange.');
     }
 
     // Group by category
@@ -269,17 +320,18 @@ class _ReportsScreenState extends State<ReportsScreen>
       animation: _animation,
       builder: (context, child) {
         final pieChartData = sortedEntries.map((entry) {
+          final totalExpenses = sortedEntries.fold<double>(0, (s, e) => s + e.value);
           return PieChartSectionData(
             value: entry.value,
             title: _animation.value > 0.5
-                ? '${(entry.value / sortedEntries.fold<double>(0, (s, e) => s + e.value) * 100).toStringAsFixed(0)}%'
+                ? '${(entry.value / totalExpenses * 100).toStringAsFixed(0)}%'
                 : '',
             color: _getCategoryColor(entry.key),
             radius: 60 * _animation.value, // grows from 0 → 60
             titleStyle: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
-              color: Colors.white.withOpacity(_animation.value),
+              color: Colors.white.withValues(alpha: _animation.value),
             ),
             titlePositionPercentageOffset: 0.55,
           );
@@ -350,7 +402,7 @@ class _ReportsScreenState extends State<ReportsScreen>
                       color: Theme.of(context)
                           .colorScheme
                           .onSurface
-                          .withOpacity(0.6),
+                          .withValues(alpha: 0.6),
                     ),
               ),
               const SizedBox(width: 8),
@@ -377,8 +429,10 @@ class _ReportsScreenState extends State<ReportsScreen>
               Icon(
                 Icons.pie_chart_outline,
                 size: 64,
-                color:
-                    Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.3),
               ),
               const SizedBox(height: 16),
               Text(
@@ -387,7 +441,7 @@ class _ReportsScreenState extends State<ReportsScreen>
                       color: Theme.of(context)
                           .colorScheme
                           .onSurface
-                          .withOpacity(0.5),
+                          .withValues(alpha: 0.5),
                     ),
                 textAlign: TextAlign.center,
               ),
@@ -406,22 +460,29 @@ class _ReportsScreenState extends State<ReportsScreen>
           Icon(
             Icons.pie_chart_outline,
             size: 80,
-            color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+            color: Theme.of(context)
+                .colorScheme
+                .onSurface
+                .withValues(alpha: 0.3),
           ),
           const SizedBox(height: 16),
           Text(
             'No data available',
             style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color:
-                      Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.5),
                 ),
           ),
           const SizedBox(height: 8),
           Text(
             'Add some transactions to see your reports',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color:
-                      Theme.of(context).colorScheme.onSurface.withOpacity(0.4),
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurface
+                      .withValues(alpha: 0.4),
                 ),
             textAlign: TextAlign.center,
           ),

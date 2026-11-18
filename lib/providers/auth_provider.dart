@@ -238,8 +238,11 @@ class AuthProvider extends ChangeNotifier {
         await doc.reference.delete();
       }
 
-      // 3. Delete user debts subcollection
-      final debts = await firestore.collection('users').doc(uid).collection('debts').get();
+      // 3. Delete user debts created by this user in root collection
+      final debts = await firestore
+          .collection('debts')
+          .where('creatorId', isEqualTo: uid)
+          .get();
       for (final doc in debts.docs) {
         await doc.reference.delete();
       }

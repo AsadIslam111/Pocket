@@ -192,8 +192,7 @@ class DebtProvider extends ChangeNotifier {
 
   /// Opens the native email app to send an invite
   Future<void> _sendEmailInvite(String email, double amount, DebtType type) async {
-    final String action = type == DebtType.lent ? "lent you" : "borrowed";
-    final String personAction = type == DebtType.lent ? "borrowed" : "lent";
+    final String action = type == DebtType.lent ? "lent you" : "borrowed from you";
     
     final Uri emailLaunchUri = Uri(
       scheme: 'mailto',

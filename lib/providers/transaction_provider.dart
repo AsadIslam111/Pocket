@@ -182,13 +182,13 @@ class TransactionProvider extends ChangeNotifier {
   double getTotalIncome() {
     return _transactions
         .where((t) => t.type == TransactionType.income)
-        .fold(0.0, (sum, t) => sum + t.amount);
+        .fold(0.0, (total, t) => total + t.amount);
   }
 
   double getTotalExpenses() {
     return _transactions
         .where((t) => t.type == TransactionType.expense)
-        .fold(0.0, (sum, t) => sum + t.amount);
+        .fold(0.0, (total, t) => total + t.amount);
   }
 
   double getTotalBalance() {

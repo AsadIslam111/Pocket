@@ -103,6 +103,14 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.transaction != null ? 'Edit Transaction' : 'Add Transaction'),
+        actions: [
+          if (widget.transaction != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.red),
+              tooltip: 'Delete Transaction',
+              onPressed: _confirmDeleteTransaction,
+            ),
+        ],
       ),
       body: Form(
         key: _formKey,
@@ -167,7 +175,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
 
               // Category — changes based on type
               DropdownButtonFormField<String>(
-                value: _selectedCategory,
+                initialValue: _selectedCategory,
                 decoration: const InputDecoration(
                   labelText: 'Category',
                   prefixIcon: Icon(Icons.category),
@@ -250,10 +258,57 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         _onTypeChanged(selection.first);
       },
       style: SegmentedButton.styleFrom(
-        selectedBackgroundColor: _getTypeColor(_selectedType).withOpacity(0.15),
+        selectedBackgroundColor: _getTypeColor(_selectedType).withValues(alpha: 0.15),
         selectedForegroundColor: _getTypeColor(_selectedType),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteTransaction() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Transaction'),
+        content: Text('Are you sure you want to delete "${widget.transaction!.title}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      try {
+        final tx = widget.transaction!;
+        final transactionProvider = Provider.of<TransactionProvider>(context, listen: false);
+        final budgetProvider = Provider.of<BudgetProvider>(context, listen: false);
+
+        if (tx.type == TransactionType.expense) {
+          await budgetProvider.updateBudgetSpending(tx.category, -tx.amount);
+        }
+        await transactionProvider.deleteTransaction(tx.id);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Deleted "${tx.title}"')),
+          );
+          Navigator.pop(context);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error deleting: $e')),
+          );
+        }
+      }
+    }
   }
 
   Color _getTypeColor(TransactionType type) {

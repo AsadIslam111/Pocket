@@ -52,6 +52,13 @@ class _EmailDebtFormState extends State<_EmailDebtForm> {
   bool _isLoading = false;
 
   @override
+  void dispose() {
+    _emailController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
@@ -190,6 +197,13 @@ class _ManualDebtFormState extends State<_ManualDebtForm> {
   final _amountController = TextEditingController();
   DebtType _selectedType = DebtType.lent;
   bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

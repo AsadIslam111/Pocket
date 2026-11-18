@@ -19,17 +19,32 @@ class DashboardScreen extends StatelessWidget {
           final totalBalance = transactionProvider.getTotalBalance();
           final totalIncome = transactionProvider.getTotalIncome();
           final totalExpenses = transactionProvider.getTotalExpenses();
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+
+          final balanceBg = isDark
+              ? Theme.of(context).colorScheme.surfaceContainerHighest
+              : const Color(0xFFE3F2FD);
+          final balanceTextColor = isDark
+              ? Theme.of(context).colorScheme.onSurface
+              : const Color(0xFF1A1A1A);
+
+          final incomeBg = isDark
+              ? Colors.green.withValues(alpha: 0.15)
+              : const Color(0xFFDCFCE7);
+          final expenseBg = isDark
+              ? Colors.red.withValues(alpha: 0.15)
+              : const Color(0xFFFEE2E2);
 
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Total Balance Card — light blue accent
+                // Total Balance Card
                 SizedBox(
                   width: double.infinity,
                   child: Card(
-                    color: const Color(0xFFE3F2FD), // very light blue accent
+                    color: balanceBg,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(20),
@@ -42,7 +57,7 @@ class DashboardScreen extends StatelessWidget {
                           Text(
                             'Total Balance',
                             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: const Color(0xFF1A1A1A),
+                              color: balanceTextColor,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -52,7 +67,7 @@ class DashboardScreen extends StatelessWidget {
                             child: Text(
                               NumberFormat.currency(symbol: '৳').format(totalBalance),
                               style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                color: const Color(0xFF1A1A1A),
+                                color: balanceTextColor,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
@@ -75,7 +90,7 @@ class DashboardScreen extends StatelessWidget {
                         totalIncome,
                         Icons.trending_up,
                         Colors.green,
-                        const Color(0xFFDCFCE7), // very light green accent
+                        incomeBg,
                       ),
                     ),
                     const SizedBox(width: 16),
@@ -86,7 +101,7 @@ class DashboardScreen extends StatelessWidget {
                         totalExpenses,
                         Icons.trending_down,
                         Colors.red,
-                        const Color(0xFFFEE2E2), // very light red accent
+                        expenseBg,
                       ),
                     ),
                   ],
@@ -138,6 +153,11 @@ class DashboardScreen extends StatelessWidget {
     Color color,
     Color backgroundColor,
   ) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark
+        ? Theme.of(context).colorScheme.onSurface
+        : const Color(0xFF1A1A1A);
+
     return Card(
       color: backgroundColor,
       elevation: 0,
@@ -154,7 +174,7 @@ class DashboardScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: color.withOpacity(0.12),
+                    color: color.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
@@ -168,7 +188,7 @@ class DashboardScreen extends StatelessWidget {
                   child: Text(
                     title,
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFF1A1A1A),
+                      color: textColor,
                     ),
                     overflow: TextOverflow.ellipsis,
                     maxLines: 1,
@@ -184,7 +204,7 @@ class DashboardScreen extends StatelessWidget {
                 NumberFormat.currency(symbol: '৳').format(amount),
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFF1A1A1A),
+                  color: textColor,
                 ),
               ),
             ),
@@ -211,13 +231,13 @@ class DashboardScreen extends StatelessWidget {
               Icon(
                 Icons.receipt_long,
                 size: 64,
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.3),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.3),
               ),
               const SizedBox(height: 16),
               Text(
                 'No transactions yet',
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurface.withOpacity(0.5),
+                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
                 ),
               ),
             ],
@@ -232,7 +252,7 @@ class DashboardScreen extends StatelessWidget {
           margin: const EdgeInsets.only(bottom: 8),
           child: ListTile(
             leading: CircleAvatar(
-              backgroundColor: _getCategoryColor(transaction.category).withOpacity(0.1),
+              backgroundColor: _getCategoryColor(transaction.category).withValues(alpha: 0.1),
               child: Icon(
                 _getCategoryIcon(transaction.category),
                 color: _getCategoryColor(transaction.category),
@@ -245,7 +265,7 @@ class DashboardScreen extends StatelessWidget {
             subtitle: Text(
               '${transaction.category} • ${DateFormat('MMM dd').format(transaction.date)}',
               style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
             trailing: ConstrainedBox(
